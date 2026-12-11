@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولد الصور | Bilal Home 3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:24px}
+.container{max-width:650px;margin:40px auto;background:#19263a;padding:25px;border-radius:18px}
+h1{color:#d8b36a;text-align:center}
+p{color:#c5cede;text-align:center;line-height:1.8}
+label{display:block;margin:22px 0 10px}
+textarea,select{width:100%;padding:14px;border:1px solid #40516b;border-radius:10px;background:#101827;color:white;font-size:16px}
+button{width:100%;padding:15px;margin-top:20px;background:#d8b36a;border:0;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
+.note{font-size:13px;color:#d8b36a}
+a{color:#d8b36a;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>✦ مولّد الصور بالذكاء الاصطناعي</h1>
+<p>حوّل أفكارك إلى أوصاف إبداعية لتصميم صورك.</p>
+
+<label for="prompt">اكتب وصف الصورة التي تريدها</label>
+<textarea id="prompt" rows="5" placeholder="مثال: نسر ذهبي فاخر على خلفية سوداء، تصميم احترافي..."></textarea>
+
+<label for="style">اختر نمط التصميم</label>
+<select id="style">
+<option>واقعي واحترافي</option>
+<option>ثلاثي الأبعاد</option>
+<option>كرتوني</option>
+<option>سينمائي</option>
+<option>شعار فاخر</option>
+</select>
+
+<button onclick="preparePrompt()">تجهيز وصف الصورة</button>
+<div id="result"></div>
+<p class="note">هذه نسخة أولية لتجهيز الأوصاف، وليست مولّداً فعلياً للصور بعد.</p>
+<p><a href="index.html">← العودة إلى الصفحة الرئيسية</a></p>
+</div>
+
+<script>
+function preparePrompt(){
+const prompt=document.getElementById('prompt').value.trim();
+const style=document.getElementById('style').value;
+const result=document.getElementById('result');
+if(!prompt){
+result.innerHTML='<p>يرجى كتابة وصف الصورة أولاً.</p>';
+return;
+}
+const finalPrompt=prompt+'، بأسلوب '+style+'، جودة عالية وتفاصيل دقيقة.';
+result.innerHTML='';
+const heading=document.createElement('p');
+heading.textContent='وصفك الجاهز:';
+const output=document.createElement('textarea');
+output.rows=5;
+output.readOnly=true;
+output.value=finalPrompt;
+const copy=document.createElement('button');
+copy.textContent='نسخ الوصف';
+copy.onclick=async()=>{
+try{
+await navigator.clipboard.writeText(finalPrompt);
+copy.textContent='تم النسخ ✓';
+}catch(e){
+output.select();
+document.execCommand('copy');
+copy.textContent='تم النسخ ✓';
+}
+};
+result.append(heading,output,copy);
+}
+</script>
+</body>
+</html>
