@@ -53,14 +53,29 @@ $("#downloadLogo").addEventListener("click",()=>{
   const name=($("#brandName").value.trim() || (lang==="ar"?"اسم علامتك":"Your Brand")).replace(/[<>&"]/g,"");
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600"><rect width="900" height="600" rx="32" fill="#172438"/><circle cx="450" cy="220" r="100" fill="none" stroke="${chosenColor}" stroke-width="3"/><text x="450" y="255" text-anchor="middle" font-size="110" fill="${chosenColor}">✦</text><text x="450" y="390" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="bold" fill="#ffffff">${name}</text><text x="450" y="440" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" letter-spacing="7" fill="${chosenColor}">BILAL HOME 3</text></svg>`;
   const blob=new Blob([svg],{type:"image/svg+xml"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="bilal-home-logo-preview.svg";a.click();URL.revokeObjectURL(url);
-});
-$$("[data-tool]").forEach(btn=>btn.addEventListener("click",()=>{
-  const messages={
-    image:lang==="ar"?"مولّد الصور بالذكاء الاصطناعي سيكون في المرحلة التالية.":"The AI image generator is planned for the next phase.",
-    logo:lang==="ar"?"استخدم معاينة الشعار في الأسفل لتجربة فكرتك.":"Use the logo preview section below to try your idea.",
-    posts:lang==="ar"?"أداة المنشورات قيد التخطيط.":"The social post designer is planned.",
-    edit:lang==="ar"?"أداة تحرير الصور قيد التخطيط.":"The photo editor is planned."
-  };showToast(messages[btn.dataset.tool]);
+
+$$("[data-tool]").forEach(btn => btn.addEventListener("click", () => {
+  const tool = btn.dataset.tool;
+
+  if (tool === "image") {
+    window.location.href = "image-generator.html";
+    return;
+  }
+
+  const messages = {
+    logo: lang === "ar"
+      ? "استخدم معاينة الشعار في الأسفل لتجربة فكرتك."
+      : "Use the logo preview section below to try your idea.",
+    posts: lang === "ar"
+      ? "أداة المنشورات قيد التخطيط."
+      : "The social post designer is planned.",
+    edit: lang === "ar"
+      ? "أداة تحرير الصور قيد التخطيط."
+      : "The photo editor is planned."
+  };
+
+  showToast(messages[tool]);
 }));
+
 $("#year").textContent=new Date().getFullYear();
 updatePreview();
