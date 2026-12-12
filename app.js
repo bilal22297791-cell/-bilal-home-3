@@ -32,34 +32,42 @@ const translations = {
 let lang = "ar";
 let chosenColor = "#d8b36a";
 
-const $ = s => document.querySelector(s);
-const $$ = s => document.querySelectorAll(s);
+const $ = selector => document.querySelector(selector);
+const $$ = selector => document.querySelectorAll(selector);
 
 function showToast(message) {
-  const t = $("#toast");
-  if (!t) return;
-  t.textContent = message;
-  t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2400);
+  const toast = $("#toast");
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  setTimeout(() => toast.classList.remove("show"), 2400);
 }
 
 function setLanguage(next) {
   lang = next;
+
   document.documentElement.lang = next;
   document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
   document.body.dir = next === "ar" ? "rtl" : "ltr";
 
   const toggle = $("#langToggle");
-  if (toggle) toggle.textContent = next === "ar" ? "English" : "العربية";
 
-  $$("[data-i18n]").forEach(el => {
-    const key = el.dataset.i18n;
+  if (toggle) {
+    toggle.textContent = next === "ar" ? "English" : "العربية";
+  }
+
+  $$("[data-i18n]").forEach(element => {
+    const key = element.dataset.i18n;
+
     if (translations[next][key]) {
-      el.innerHTML = translations[next][key];
+      element.innerHTML = translations[next][key];
     }
   });
 
   const brand = $("#brandName");
+
   if (brand) {
     brand.placeholder = next === "ar"
       ? "مثال: شاهين للتصميم"
@@ -85,6 +93,7 @@ function updatePreview() {
 }
 
 const langToggle = $("#langToggle");
+
 if (langToggle) {
   langToggle.addEventListener("click", () => {
     setLanguage(lang === "ar" ? "en" : "ar");
@@ -92,19 +101,23 @@ if (langToggle) {
 }
 
 const brandInput = $("#brandName");
+
 if (brandInput) {
   brandInput.addEventListener("input", updatePreview);
 }
 
-$$(".swatch").forEach(btn => {
-  btn.addEventListener("click", () => {
-    $$(".swatch").forEach(x => x.classList.remove("active"));
-    btn.classList.add("active");
-    chosenColor = btn.dataset.color;
+$$(".swatch").forEach(button => {
+  button.addEventListener("click", () => {
+    $$(".swatch").forEach(item => item.classList.remove("active"));
+
+    button.classList.add("active");
+    chosenColor = button.dataset.color;
+
     updatePreview();
   });
 });
 
+// تنزيل معاينة الشعار
 const downloadButton = $("#downloadLogo");
 
 if (downloadButton) {
@@ -125,20 +138,20 @@ if (downloadButton) {
 
     const blob = new Blob([svg], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
+    const link = document.createElement("a");
 
-    a.href = url;
-    a.download = "bilal-home-logo-preview.svg";
-    a.click();
+    link.href = url;
+    link.download = "bilal-home-logo-preview.svg";
+    link.click();
 
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 }
 
 // أزرار الأدوات
-$$("[data-tool]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const tool = btn.dataset.tool;
+$$("[data-tool]").forEach(button => {
+  button.addEventListener("click", () => {
+    const tool = button.dataset.tool;
 
     if (tool === "image") {
       window.location.href = "image-generator.html";
@@ -165,95 +178,238 @@ $$("[data-tool]").forEach(btn => {
 
 // السنة الحالية
 const yearElement = $("#year");
+
 if (yearElement) {
   yearElement.textContent = new Date().getFullYear();
 }
 
 updatePreview();
-// ===== Supabase Login for Bilal Home 3 =====
 
-const SUPABASE_URL = "https://vjuyabxqcboqfrwduywd.supabase.co";
+// ======================================
+// Supabase - تسجيل الدخول وإنشاء الحساب
+// ======================================
 
-// ضع هنا مفتاح Publishable الخاص بمشروعك
-const SUPABASE_PUBLISHABLE_KEY = "ضع_مفتاح_النشر_هنا";
+const SUPABASE_URL =
+  "https://vjuyabxqcboqfrwduywd.supabase.co";
 
-const authClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+// استبدل النص التالي بمفتاح Publishable من Supabase
+const SUPABASE_PUBLISHABLE_KEY =
+  "ضع_مفتاح_النشر_هنا";
 
-const authSection = document.createElement("section");
-authSection.id = "bh-auth";
-authSection.style.cssText =
-  "max-width:500px;margin:40px auto;padding:25px;background:#172438;color:white;border-radius:16px;text-align:center;";
-
-authSection.innerHTML = `
-  <h2>حساب Bilal Home 3</h2>
-  <p>إنشاء حساب جديد أو تسجيل الدخول</p>
-  <input id="bh-email" type="email" placeholder="البريد الإلكتروني"
-    style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;">
-  <input id="bh-password" type="password" placeholder="كلمة المرور"
-    style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;">
-  <button id="bh-signup" type="button">إنشاء حساب</button>
-  <button id="bh-login" type="button">تسجيل الدخول</button>
-  <button id="bh-logout" type="button" hidden>تسجيل الخروج</button>
-  <p id="bh-auth-message" style="overflow-wrap:anywhere;"></p>
-`;
-
-const mainElement = document.querySelector("main");
-if (mainElement) {
-  mainElement.prepend(authSection);
-}
-
-const authMessage = document.getElementById("bh-auth-message");
-
-function showAuthMessage(message) {
-  authMessage.textContent = message;
-}
-
-document.getElementById("bh-signup").addEventListener("click", async () => {
-  const email = document.getElementById("bh-email").value.trim();
-  const password = document.getElementById("bh-password").value;
-
-  if (!email || password.length < 6) {
-    showAuthMessage("أدخل البريد الإلكتروني وكلمة مرور من 6 أحرف على الأقل.");
+function initializeBilalAuth() {
+  // التأكد من تحميل مكتبة Supabase
+  if (!window.supabase || !window.supabase.createClient) {
+    console.error("Supabase library was not loaded.");
     return;
   }
 
-  const { error } = await authClient.auth.signUp({ email, password });
+  // التأكد من وضع المفتاح الصحيح
+  if (
+    !SUPABASE_PUBLISHABLE_KEY ||
+    SUPABASE_PUBLISHABLE_KEY === "ضع_مفتاح_النشر_هنا"
+  ) {
+    console.error("Please add your Supabase Publishable key.");
+    return;
+  }
 
-  showAuthMessage(
-    error ? error.message : "تم إنشاء الحساب. تحقق من بريدك الإلكتروني إذا طُلب منك ذلك."
+  const authClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
   );
-});
 
-document.getElementById("bh-login").addEventListener("click", async () => {
-  const email = document.getElementById("bh-email").value.trim();
-  const password = document.getElementById("bh-password").value;
+  // منع إنشاء الواجهة مرتين
+  if (document.getElementById("bh-auth")) return;
 
-  const { error } = await authClient.auth.signInWithPassword({
-    email,
-    password
+  const authSection = document.createElement("section");
+
+  authSection.id = "bh-auth";
+
+  authSection.style.cssText = `
+    max-width: 500px;
+    margin: 40px auto;
+    padding: 25px;
+    background: #172438;
+    color: white;
+    border-radius: 16px;
+    text-align: center;
+    direction: rtl;
+    box-sizing: border-box;
+  `;
+
+  authSection.innerHTML = `
+    <h2>حساب Bilal Home 3</h2>
+    <p>أنشئ حسابك أو سجّل الدخول للمنصة</p>
+
+    <input
+      id="bh-email"
+      type="email"
+      autocomplete="email"
+      placeholder="البريد الإلكتروني"
+      style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px;"
+    >
+
+    <input
+      id="bh-password"
+      type="password"
+      autocomplete="current-password"
+      placeholder="كلمة المرور"
+      style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px;"
+    >
+
+    <button id="bh-signup" type="button">إنشاء حساب</button>
+    <button id="bh-login" type="button">تسجيل الدخول</button>
+    <button id="bh-logout" type="button" hidden>تسجيل الخروج</button>
+
+    <p id="bh-auth-message" style="overflow-wrap:anywhere;"></p>
+  `;
+
+  const mainElement = document.querySelector("main");
+
+  if (mainElement) {
+    mainElement.prepend(authSection);
+  } else {
+    document.body.prepend(authSection);
+  }
+
+  const emailInput = document.getElementById("bh-email");
+  const passwordInput = document.getElementById("bh-password");
+  const signupButton = document.getElementById("bh-signup");
+  const loginButton = document.getElementById("bh-login");
+  const logoutButton = document.getElementById("bh-logout");
+  const messageElement = document.getElementById("bh-auth-message");
+
+  function showAuthMessage(message) {
+    messageElement.textContent = message;
+  }
+
+  // إنشاء حساب جديد
+  signupButton.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!email || !emailInput.validity.valid) {
+      showAuthMessage("أدخل بريداً إلكترونياً صحيحاً.");
+      return;
+    }
+
+    if (password.length < 6) {
+      showAuthMessage("يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.");
+      return;
+    }
+
+    signupButton.disabled = true;
+    showAuthMessage("جارٍ إنشاء الحساب...");
+
+    try {
+      const { data, error } = await authClient.auth.signUp({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        showAuthMessage("تم إنشاء الحساب وتسجيل الدخول بنجاح.");
+      } else {
+        showAuthMessage(
+          "تم إرسال طلب إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده إذا كان التأكيد مفعّلاً."
+        );
+      }
+    } catch (error) {
+      showAuthMessage("تعذر إنشاء الحساب: " + error.message);
+    } finally {
+      signupButton.disabled = false;
+    }
   });
 
-  showAuthMessage(error ? error.message : "تم تسجيل الدخول بنجاح.");
-});
+  // تسجيل الدخول
+  loginButton.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
-document.getElementById("bh-logout").addEventListener("click", async () => {
-  const { error } = await authClient.auth.signOut();
-  showAuthMessage(error ? error.message : "تم تسجيل الخروج.");
-});
+    if (!email || !password) {
+      showAuthMessage("أدخل البريد الإلكتروني وكلمة المرور.");
+      return;
+    }
 
-authClient.auth.onAuthStateChange((event, session) => {
-  const loggedIn = Boolean(session);
+    loginButton.disabled = true;
+    showAuthMessage("جارٍ تسجيل الدخول...");
 
-  document.getElementById("bh-signup").hidden = loggedIn;
-  document.getElementById("bh-login").hidden = loggedIn;
-  document.getElementById("bh-logout").hidden = !loggedIn;
+    try {
+      const { error } = await authClient.auth.signInWithPassword({
+        email,
+        password
+      });
 
-  if (session?.user) {
-    showAuthMessage("أنت مسجل الدخول بالبريد: " + session.user.email);
-  } else if (event === "SIGNED_OUT") {
-    showAuthMessage("تم تسجيل الخروج.");
-  }
-});
+      if (error) throw error;
+
+      showAuthMessage("تم تسجيل الدخول بنجاح.");
+    } catch (error) {
+      showAuthMessage("تعذر تسجيل الدخول: " + error.message);
+    } finally {
+      loginButton.disabled = false;
+    }
+  });
+
+  // تسجيل الخروج
+  logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+
+    try {
+      const { error } = await authClient.auth.signOut();
+
+      if (error) throw error;
+
+      showAuthMessage("تم تسجيل الخروج.");
+    } catch (error) {
+      showAuthMessage("تعذر تسجيل الخروج: " + error.message);
+    } finally {
+      logoutButton.disabled = false;
+    }
+  });
+
+  // متابعة حالة الحساب
+  authClient.auth.onAuthStateChange((event, session) => {
+    const loggedIn = Boolean(session);
+
+    signupButton.hidden = loggedIn;
+    loginButton.hidden = loggedIn;
+    logoutButton.hidden = !loggedIn;
+
+    if (session?.user) {
+      showAuthMessage(
+        "مرحباً بك. الحساب المسجل: " + session.user.email
+      );
+    } else if (event === "SIGNED_OUT") {
+      showAuthMessage("تم تسجيل الخروج.");
+    }
+  });
+
+  // فحص الجلسة الحالية عند فتح الموقع
+  authClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showAuthMessage("تعذر التحقق من جلسة الدخول.");
+      return;
+    }
+
+    if (data.session?.user) {
+      showAuthMessage(
+        "مرحباً بعودتك: " + data.session.user.email
+      );
+    }
+  });
+}
+
+// تشغيل واجهة الحساب بعد تحميل الصفحة
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeBilalAuth
+  );
+} else {
+  initializeBilalAuth();
+}
+
+// ======================================
+// نهاية كود Bilal Home 3
+// ======================================
