@@ -194,7 +194,7 @@ const SUPABASE_URL =
 
 // استبدل النص التالي بمفتاح Publishable من Supabase
 const SUPABASE_PUBLISHABLE_KEY =
-  "ضع_مفتاح_النشر_هنا";
+  sb_publishable_8oySvCYx0X5V8wd3u9VU3g_RXGKNJdT
 
 function initializeBilalAuth() {
   // التأكد من تحميل مكتبة Supabase
