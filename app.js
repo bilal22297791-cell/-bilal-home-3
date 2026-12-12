@@ -170,3 +170,90 @@ if (yearElement) {
 }
 
 updatePreview();
+// ===== Supabase Login for Bilal Home 3 =====
+
+const SUPABASE_URL = "https://vjuyabxqcboqfrwduywd.supabase.co";
+
+// ضع هنا مفتاح Publishable الخاص بمشروعك
+const SUPABASE_PUBLISHABLE_KEY = "ضع_مفتاح_النشر_هنا";
+
+const authClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const authSection = document.createElement("section");
+authSection.id = "bh-auth";
+authSection.style.cssText =
+  "max-width:500px;margin:40px auto;padding:25px;background:#172438;color:white;border-radius:16px;text-align:center;";
+
+authSection.innerHTML = `
+  <h2>حساب Bilal Home 3</h2>
+  <p>إنشاء حساب جديد أو تسجيل الدخول</p>
+  <input id="bh-email" type="email" placeholder="البريد الإلكتروني"
+    style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;">
+  <input id="bh-password" type="password" placeholder="كلمة المرور"
+    style="width:100%;padding:13px;margin:8px 0;box-sizing:border-box;">
+  <button id="bh-signup" type="button">إنشاء حساب</button>
+  <button id="bh-login" type="button">تسجيل الدخول</button>
+  <button id="bh-logout" type="button" hidden>تسجيل الخروج</button>
+  <p id="bh-auth-message" style="overflow-wrap:anywhere;"></p>
+`;
+
+const mainElement = document.querySelector("main");
+if (mainElement) {
+  mainElement.prepend(authSection);
+}
+
+const authMessage = document.getElementById("bh-auth-message");
+
+function showAuthMessage(message) {
+  authMessage.textContent = message;
+}
+
+document.getElementById("bh-signup").addEventListener("click", async () => {
+  const email = document.getElementById("bh-email").value.trim();
+  const password = document.getElementById("bh-password").value;
+
+  if (!email || password.length < 6) {
+    showAuthMessage("أدخل البريد الإلكتروني وكلمة مرور من 6 أحرف على الأقل.");
+    return;
+  }
+
+  const { error } = await authClient.auth.signUp({ email, password });
+
+  showAuthMessage(
+    error ? error.message : "تم إنشاء الحساب. تحقق من بريدك الإلكتروني إذا طُلب منك ذلك."
+  );
+});
+
+document.getElementById("bh-login").addEventListener("click", async () => {
+  const email = document.getElementById("bh-email").value.trim();
+  const password = document.getElementById("bh-password").value;
+
+  const { error } = await authClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  showAuthMessage(error ? error.message : "تم تسجيل الدخول بنجاح.");
+});
+
+document.getElementById("bh-logout").addEventListener("click", async () => {
+  const { error } = await authClient.auth.signOut();
+  showAuthMessage(error ? error.message : "تم تسجيل الخروج.");
+});
+
+authClient.auth.onAuthStateChange((event, session) => {
+  const loggedIn = Boolean(session);
+
+  document.getElementById("bh-signup").hidden = loggedIn;
+  document.getElementById("bh-login").hidden = loggedIn;
+  document.getElementById("bh-logout").hidden = !loggedIn;
+
+  if (session?.user) {
+    showAuthMessage("أنت مسجل الدخول بالبريد: " + session.user.email);
+  } else if (event === "SIGNED_OUT") {
+    showAuthMessage("تم تسجيل الخروج.");
+  }
+});
