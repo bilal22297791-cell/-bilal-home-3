@@ -1,3 +1,4 @@
+
 // ==========================================
 // BILAL HOME 3 - Main Application
 // ==========================================
@@ -10,80 +11,19 @@ const SUPABASE_PUBLISHABLE_KEY =
 const AI_FUNCTION_URL =
   "https://vjuyabxqcboqfrwduywd.supabase.co/functions/v1/clever-api";
 
+// إعدادات عامة
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => document.querySelectorAll(selector);
 
 let supabaseClient = null;
 let currentSession = null;
-let currentUser = null;
 let currentChatId = null;
-let selectedFile = null;
+let chats = [];
 let isSending = false;
-let language = "ar";
-
-const STORAGE_KEY = "bilal_home_3_chats";
-
-const translations = {
-  ar: {
-    newChat: "محادثة جديدة",
-    welcome: "مرحباً بك في Bilal Home 3",
-    welcomeText: "كيف يمكنني مساعدتك اليوم؟",
-    placeholder: "اكتب رسالتك هنا...",
-    send: "إرسال",
-    loginRequired: "يرجى تسجيل الدخول أولاً لاستخدام المساعد الذكي.",
-    thinking: "يفكر الآن...",
-    error: "حدث خطأ أثناء الاتصال. حاول مرة أخرى.",
-    empty: "اكتب رسالة أولاً.",
-    copied: "تم نسخ الرد.",
-    login: "تسجيل الدخول",
-    signup: "إنشاء حساب",
-    logout: "تسجيل الخروج",
-    email: "البريد الإلكتروني",
-    password: "كلمة المرور",
-    account: "حسابك",
-    close: "إغلاق",
-    attached: "الملف المحدد",
-    newChatMessage: "بدأت محادثة جديدة.",
-    voiceUnsupported: "الإملاء الصوتي غير مدعوم في هذا المتصفح.",
-    voiceListening: "استمع الآن، تحدث...",
-    authSuccess: "تم تسجيل الدخول بنجاح.",
-    signupSuccess: "تحقق من بريدك الإلكتروني لتأكيد الحساب.",
-    loggedOut: "تم تسجيل الخروج."
-  },
-  en: {
-    newChat: "New chat",
-    welcome: "Welcome to Bilal Home 3",
-    welcomeText: "How can I help you today?",
-    placeholder: "Write your message here...",
-    send: "Send",
-    loginRequired: "Please sign in first to use the AI assistant.",
-    thinking: "Thinking...",
-    error: "A connection error occurred. Please try again.",
-    empty: "Write a message first.",
-    copied: "Reply copied.",
-    login: "Sign in",
-    signup: "Create account",
-    logout: "Sign out",
-    email: "Email address",
-    password: "Password",
-    account: "Your account",
-    close: "Close",
-    attached: "Selected file",
-    newChatMessage: "Started a new chat.",
-    voiceUnsupported: "Voice input is not supported in this browser.",
-    voiceListening: "Listening... Speak now.",
-    authSuccess: "Signed in successfully.",
-    signupSuccess: "Check your email to confirm your account.",
-    loggedOut: "Signed out."
-  }
-};
-
-function t(key) {
-  return translations[language][key] || key;
-}
+let currentLanguage = "ar";
 
 // ==========================================
-// Notifications
+// رسائل التنبيه
 // ==========================================
 
 function showToast(message) {
@@ -97,51 +37,82 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
 
-  clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => {
+  setTimeout(() => {
     toast.classList.remove("show");
-  }, 2800);
+  }, 2500);
 }
 
 // ==========================================
-// Supabase initialization
+// اللغة
+// ==========================================
+
+function setLanguage(language) {
+  currentLanguage = language;
+
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  document.body.dir = language === "ar" ? "rtl" : "ltr";
+
+  const button = $("#languageToggle");
+
+  if (button) {
+    button.textContent = language === "ar" ? "English" : "العربية";
+  }
+
+  showToast(
+    language === "ar"
+      ? "تم تغيير اللغة"
+      : "Language changed"
+  );
+}
+
+const languageButton = $("#languageToggle");
+
+if (languageButton) {
+  languageButton.addEventListener("click", () => {
+    setLanguage(currentLanguage === "ar" ? "en" : "ar");
+  });
+}
+
+// ==========================================
+// إنشاء Supabase
 // ==========================================
 
 function initializeSupabase() {
-  if (!window.supabase?.createClient) {
-    showToast("تعذر تحميل خدمة الحسابات.");
+  if (!window.supabase || !window.supabase.createClient) {
+    showToast("تعذر تحميل نظام الحسابات.");
+    console.error("Supabase library is missing.");
     return false;
   }
 
-  if (!supabaseClient) {
-    supabaseClient = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_PUBLISHABLE_KEY
-    );
-  }
+  supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
 
   return true;
 }
 
 // ==========================================
-// Authentication window
+// نافذة تسجيل الدخول
 // ==========================================
 
-function createAuthWindow() {
-  if ($("#bh-auth-modal")) return;
+function createAuthModal() {
+  if ($("#bhAuthModal")) return;
 
   const modal = document.createElement("div");
-  modal.id = "bh-auth-modal";
+
+  modal.id = "bhAuthModal";
 
   modal.style.cssText = `
     position:fixed;
     inset:0;
     z-index:9999;
-    background:rgba(0,0,0,.75);
     display:none;
     align-items:center;
     justify-content:center;
     padding:18px;
+    background:rgba(0,0,0,.75);
     direction:rtl;
   `;
 
@@ -149,121 +120,171 @@ function createAuthWindow() {
     <div style="
       width:100%;
       max-width:420px;
+      padding:25px;
+      border-radius:18px;
       background:#162338;
       color:#fff;
-      border:1px solid rgba(216,179,106,.3);
-      border-radius:18px;
-      padding:24px;
       box-sizing:border-box;
+      position:relative;
     ">
-      <div style="
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:10px;
-      ">
-        <h2 id="bh-auth-title" style="margin:0 0 18px">
-          حساب Bilal Home 3
-        </h2>
-        <button id="bh-auth-close" type="button"
-          style="margin-bottom:18px">✕</button>
-      </div>
+      <button id="bhCloseAuth" type="button"
+        style="
+          position:absolute;
+          left:15px;
+          top:12px;
+          background:transparent;
+          color:white;
+          border:0;
+          font-size:25px;
+          cursor:pointer;
+        ">×</button>
 
-      <input id="bh-email" type="email"
+      <h2 style="margin-top:10px;">حساب Bilal Home 3</h2>
+
+      <p style="color:#bdc8d8;">
+        سجّل الدخول أو أنشئ حساباً جديداً.
+      </p>
+
+      <input id="bhEmail" type="email"
         autocomplete="email"
         placeholder="البريد الإلكتروني"
         style="
-          width:100%;padding:13px;margin:8px 0;
-          box-sizing:border-box;border-radius:9px;
+          width:100%;
+          padding:13px;
+          margin:8px 0;
+          border-radius:9px;
+          box-sizing:border-box;
         ">
 
-      <input id="bh-password" type="password"
+      <input id="bhPassword" type="password"
         autocomplete="current-password"
         placeholder="كلمة المرور"
         style="
-          width:100%;padding:13px;margin:8px 0;
-          box-sizing:border-box;border-radius:9px;
+          width:100%;
+          padding:13px;
+          margin:8px 0;
+          border-radius:9px;
+          box-sizing:border-box;
         ">
 
-      <button id="bh-login" type="button"
-        style="width:100%;padding:12px;margin-top:10px">
-        تسجيل الدخول
-      </button>
+      <button id="bhLogin" type="button"
+        style="
+          width:100%;
+          padding:13px;
+          margin-top:12px;
+          border:0;
+          border-radius:9px;
+          background:#d8b36a;
+          color:#101827;
+          font-weight:bold;
+          cursor:pointer;
+        ">تسجيل الدخول</button>
 
-      <button id="bh-signup" type="button"
-        style="width:100%;padding:12px;margin-top:8px">
-        إنشاء حساب
-      </button>
+      <button id="bhSignup" type="button"
+        style="
+          width:100%;
+          padding:13px;
+          margin-top:9px;
+          border:1px solid #d8b36a;
+          border-radius:9px;
+          background:transparent;
+          color:white;
+          cursor:pointer;
+        ">إنشاء حساب جديد</button>
 
-      <button id="bh-logout" type="button" hidden
-        style="width:100%;padding:12px;margin-top:8px">
-        تسجيل الخروج
-      </button>
+      <button id="bhLogout" type="button"
+        style="
+          width:100%;
+          padding:13px;
+          margin-top:9px;
+          border:1px solid #bd5555;
+          border-radius:9px;
+          background:transparent;
+          color:white;
+          cursor:pointer;
+          display:none;
+        ">تسجيل الخروج</button>
 
-      <p id="bh-auth-message" aria-live="polite"></p>
+      <p id="bhAuthMessage"
+        style="font-size:13px;line-height:1.7;"></p>
     </div>
   `;
 
   document.body.appendChild(modal);
 
-  $("#bh-auth-close").addEventListener("click", closeAuthWindow);
+  $("#bhCloseAuth").addEventListener("click", closeAuthModal);
 
   modal.addEventListener("click", (event) => {
-    if (event.target === modal) closeAuthWindow();
+    if (event.target === modal) {
+      closeAuthModal();
+    }
   });
 
-  $("#bh-login").addEventListener("click", loginUser);
-  $("#bh-signup").addEventListener("click", signupUser);
-  $("#bh-logout").addEventListener("click", logoutUser);
+  $("#bhLogin").addEventListener("click", loginUser);
+  $("#bhSignup").addEventListener("click", signupUser);
+  $("#bhLogout").addEventListener("click", logoutUser);
 }
 
-function openAuthWindow() {
-  createAuthWindow();
+function openAuthModal() {
+  createAuthModal();
 
-  const modal = $("#bh-auth-modal");
-  if (modal) modal.style.display = "flex";
+  const modal = $("#bhAuthModal");
 
-  updateAuthWindow();
+  if (modal) {
+    modal.style.display = "flex";
+  }
+
+  updateAuthInterface();
 }
 
-function closeAuthWindow() {
-  const modal = $("#bh-auth-modal");
-  if (modal) modal.style.display = "none";
+function closeAuthModal() {
+  const modal = $("#bhAuthModal");
+
+  if (modal) {
+    modal.style.display = "none";
+  }
 }
 
 function authMessage(message) {
-  const element = $("#bh-auth-message");
-  if (element) element.textContent = message;
+  const element = $("#bhAuthMessage");
+
+  if (element) {
+    element.textContent = message;
+  }
 }
 
-function updateAuthWindow() {
-  if (!$("#bh-auth-modal")) return;
+function updateAuthInterface() {
+  const loggedIn = Boolean(currentSession?.user);
 
-  const loggedIn = Boolean(currentUser);
+  const login = $("#bhLogin");
+  const signup = $("#bhSignup");
+  const logout = $("#bhLogout");
 
-  $("#bh-login").hidden = loggedIn;
-  $("#bh-signup").hidden = loggedIn;
-  $("#bh-logout").hidden = !loggedIn;
+  if (!login || !signup || !logout) return;
 
-  $("#bh-auth-title").textContent = loggedIn
-    ? currentUser.email
-    : "حساب Bilal Home 3";
+  login.style.display = loggedIn ? "none" : "block";
+  signup.style.display = loggedIn ? "none" : "block";
+  logout.style.display = loggedIn ? "block" : "none";
 
-  authMessage(
-    loggedIn
-      ? "أنت مسجل الدخول حالياً."
-      : "أنشئ حسابك أو سجل الدخول للمتابعة."
-  );
+  if (loggedIn) {
+    authMessage("تم تسجيل الدخول: " + currentSession.user.email);
+  } else {
+    authMessage("أدخل بياناتك للمتابعة.");
+  }
 }
+
+// ==========================================
+// إنشاء حساب
+// ==========================================
 
 async function signupUser() {
-  if (!initializeSupabase()) return;
+  if (!supabaseClient) return;
 
-  const email = $("#bh-email").value.trim();
-  const password = $("#bh-password").value;
+  const email = $("#bhEmail")?.value.trim();
+  const password = $("#bhPassword")?.value;
 
-  if (!email || !email.includes("@")) {
-    authMessage("أدخل بريداً إلكترونياً صحيحاً.");
+  if (!email || !password) {
+    authMessage("أدخل البريد الإلكتروني وكلمة المرور.");
     return;
   }
 
@@ -272,51 +293,55 @@ async function signupUser() {
     return;
   }
 
-  const button = $("#bh-signup");
+  const button = $("#bhSignup");
   button.disabled = true;
+
   authMessage("جارٍ إنشاء الحساب...");
 
   try {
     const { data, error } = await supabaseClient.auth.signUp({
       email,
-      password,
-      options: {
-        emailRedirectTo: window.location.origin +
-          window.location.pathname
-      }
+      password
     });
 
     if (error) throw error;
 
     if (data.session) {
       currentSession = data.session;
-      currentUser = data.user;
-      updateAuthWindow();
-      closeAuthWindow();
-      showToast(t("authSuccess"));
+      authMessage("تم إنشاء الحساب بنجاح.");
+      updateAuthInterface();
     } else {
-      authMessage(t("signupSuccess"));
+      authMessage(
+        "تم إرسال طلب إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد الحساب."
+      );
     }
+
   } catch (error) {
     authMessage("تعذر إنشاء الحساب: " + error.message);
+
   } finally {
     button.disabled = false;
   }
 }
 
-async function loginUser() {
-  if (!initializeSupabase()) return;
+// ==========================================
+// تسجيل الدخول
+// ==========================================
 
-  const email = $("#bh-email").value.trim();
-  const password = $("#bh-password").value;
+async function loginUser() {
+  if (!supabaseClient) return;
+
+  const email = $("#bhEmail")?.value.trim();
+  const password = $("#bhPassword")?.value;
 
   if (!email || !password) {
     authMessage("أدخل البريد الإلكتروني وكلمة المرور.");
     return;
   }
 
-  const button = $("#bh-login");
+  const button = $("#bhLogin");
   button.disabled = true;
+
   authMessage("جارٍ تسجيل الدخول...");
 
   try {
@@ -329,207 +354,200 @@ async function loginUser() {
     if (error) throw error;
 
     currentSession = data.session;
-    currentUser = data.user;
 
-    updateAuthWindow();
-    closeAuthWindow();
-    showToast(t("authSuccess"));
+    updateAuthInterface();
+    showToast("تم تسجيل الدخول بنجاح.");
+
+    setTimeout(closeAuthModal, 800);
+
   } catch (error) {
     authMessage("تعذر تسجيل الدخول: " + error.message);
+
   } finally {
     button.disabled = false;
   }
 }
+
+// ==========================================
+// تسجيل الخروج
+// ==========================================
 
 async function logoutUser() {
   if (!supabaseClient) return;
 
-  const button = $("#bh-logout");
+  const button = $("#bhLogout");
   button.disabled = true;
 
   try {
     const { error } = await supabaseClient.auth.signOut();
+
     if (error) throw error;
 
     currentSession = null;
-    currentUser = null;
 
-    updateAuthWindow();
-    closeAuthWindow();
-    showToast(t("loggedOut"));
+    updateAuthInterface();
+    showToast("تم تسجيل الخروج.");
+
+    closeAuthModal();
+
   } catch (error) {
     authMessage("تعذر تسجيل الخروج: " + error.message);
+
   } finally {
     button.disabled = false;
   }
 }
 
-async function checkSession() {
-  if (!initializeSupabase()) return;
+// ==========================================
+// متابعة حالة الحساب
+// ==========================================
+
+async function checkUserSession() {
+  if (!supabaseClient) return;
 
   const { data, error } = await supabaseClient.auth.getSession();
 
-  if (error) {
-    console.error("Session error:", error);
-    return;
+  if (!error) {
+    currentSession = data.session;
   }
 
-  currentSession = data.session;
-  currentUser = data.session?.user || null;
+  updateAuthInterface();
 
-  updateAuthWindow();
-
-  supabaseClient.auth.onAuthStateChange((_event, session) => {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
     currentSession = session;
-    currentUser = session?.user || null;
-    updateAuthWindow();
+    updateAuthInterface();
   });
 }
 
 // ==========================================
-// Language
-// ==========================================
-
-function setLanguage(nextLanguage) {
-  language = nextLanguage === "en" ? "en" : "ar";
-
-  document.documentElement.lang = language;
-  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-  document.body.dir = language === "ar" ? "rtl" : "ltr";
-
-  const toggle = $("#languageToggle");
-
-  if (toggle) {
-    toggle.textContent = language === "ar" ? "English" : "العربية";
-  }
-
-  const prompt = $("#promptInput");
-
-  if (prompt) {
-    prompt.placeholder = t("placeholder");
-  }
-
-  updateAuthWindow();
-}
-
-function initializeLanguage() {
-  const toggle = $("#languageToggle");
-
-  if (toggle) {
-    toggle.addEventListener("click", () => {
-      setLanguage(language === "ar" ? "en" : "ar");
-    });
-  }
-
-  setLanguage("ar");
-}
-
-// ==========================================
-// Chat storage
+// المحادثات والتخزين المحلي
 // ==========================================
 
 function loadChats() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
+    chats = JSON.parse(
+      localStorage.getItem("bilal_home_3_chats") || "[]"
+    );
+
+    if (!Array.isArray(chats)) {
+      chats = [];
+    }
+
   } catch {
-    return [];
+    chats = [];
   }
+
+  renderChatList();
 }
 
-function saveChats(chats) {
+function saveChats() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+    localStorage.setItem(
+      "bilal_home_3_chats",
+      JSON.stringify(chats)
+    );
   } catch (error) {
     console.error("Could not save chats:", error);
-    showToast("تعذر حفظ المحادثات على هذا الجهاز.");
   }
-}
-
-function getCurrentChat() {
-  return loadChats().find(chat => chat.id === currentChatId);
 }
 
 function createNewChat() {
-  const chat = {
-    id: String(Date.now()),
-    title: language === "ar" ? "محادثة جديدة" : "New chat",
+  currentChatId = Date.now().toString();
+
+  chats.unshift({
+    id: currentChatId,
+    title: "محادثة جديدة",
     messages: [],
-    updatedAt: new Date().toISOString()
-  };
+    createdAt: new Date().toISOString()
+  });
 
-  const chats = loadChats();
-  chats.unshift(chat);
-
-  saveChats(chats);
-
-  currentChatId = chat.id;
-  renderMessages();
+  saveChats();
   renderChatList();
-  showWelcome();
+  renderMessages();
 
-  if ($("#promptInput")) $("#promptInput").focus();
+  const welcome = $("#welcomeScreen");
+  const messages = $("#messages");
+
+  if (welcome) welcome.style.display = "";
+  if (messages) messages.innerHTML = "";
+
+  const input = $("#promptInput");
+  if (input) input.focus();
+}
+
+function getCurrentChat() {
+  return chats.find(chat => chat.id === currentChatId);
+}
+
+function ensureCurrentChat() {
+  let chat = getCurrentChat();
+
+  if (!chat) {
+    createNewChat();
+    chat = getCurrentChat();
+  }
+
+  return chat;
 }
 
 function saveMessage(role, content) {
-  let chats = loadChats();
-  let chat = chats.find(item => item.id === currentChatId);
-
-  if (!chat) {
-    chat = {
-      id: String(Date.now()),
-      title: content.slice(0, 35),
-      messages: [],
-      updatedAt: new Date().toISOString()
-    };
-
-    chats.unshift(chat);
-    currentChatId = chat.id;
-  }
+  const chat = ensureCurrentChat();
 
   chat.messages.push({
     role,
     content,
-    createdAt: new Date().toISOString()
+    time: new Date().toISOString()
   });
 
-  if (role === "user" && chat.messages.length === 1) {
+  if (chat.messages.length === 1 && role === "user") {
     chat.title = content.slice(0, 35);
   }
 
-  chat.updatedAt = new Date().toISOString();
-
-  chats = [
-    chat,
-    ...chats.filter(item => item.id !== chat.id)
-  ];
-
-  saveChats(chats);
+  saveChats();
   renderChatList();
+}
+
+function openChat(chatId) {
+  currentChatId = chatId;
+
+  renderMessages();
+  renderChatList();
+
+  const welcome = $("#welcomeScreen");
+  const messages = $("#messages");
+  const chat = getCurrentChat();
+
+  if (welcome) {
+    welcome.style.display =
+      chat?.messages?.length ? "none" : "";
+  }
+
+  if (messages) {
+    messages.style.display =
+      chat?.messages?.length ? "block" : "";
+  }
 }
 
 function renderChatList() {
   const list = $("#chatList");
+
   if (!list) return;
 
   list.innerHTML = "";
 
-  loadChats().forEach(chat => {
+  chats.forEach(chat => {
     const button = document.createElement("button");
+
     button.type = "button";
-    button.textContent = chat.title || "محادثة";
     button.className = "chat-history-item";
+    button.textContent = chat.title || "محادثة جديدة";
 
     if (chat.id === currentChatId) {
       button.classList.add("active");
     }
 
     button.addEventListener("click", () => {
-      currentChatId = chat.id;
-      renderMessages();
-      renderChatList();
-      hideWelcome();
-      closeMobileSidebar();
+      openChat(chat.id);
     });
 
     list.appendChild(button);
@@ -537,327 +555,415 @@ function renderChatList() {
 }
 
 // ==========================================
-// Message rendering
+// عرض الرسائل
 // ==========================================
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-function formatMessage(value) {
-  let safe = escapeHTML(value);
-
-  safe = safe.replace(/```([\s\S]*?)```/g, (_match, code) =>
-    "<pre><code>" + code + "</code></pre>"
-  );
-
-  safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-  safe = safe.replace(/\*(.*?)\*/g, "<em>$1</em>");
-  safe = safe.replace(/\n/g, "<br>");
-
-  return safe;
-}
-
-function hideWelcome() {
-  const welcome = $("#welcomeScreen");
-  if (welcome) welcome.hidden = true;
-}
-
-function showWelcome() {
-  const welcome = $("#welcomeScreen");
-  if (welcome) welcome.hidden = false;
-
-  const messages = $("#messages");
-  if (messages) messages.innerHTML = "";
-}
-
-function addMessage(role, content, options = {}) {
-  const container = $("#messages");
-  if (!container) return null;
-
-  hideWelcome();
-
-  const message = document.createElement("div");
-  message.className = "message " + role;
-
-  const body = document.createElement("div");
-  body.className = "message-content";
-  body.innerHTML = formatMessage(content);
-
-  message.appendChild(body);
-
-  if (role === "assistant" && !options.loading) {
-    const actions = document.createElement("div");
-    actions.className = "message-actions";
-
-    const copyButton = document.createElement("button");
-    copyButton.type = "button";
-    copyButton.textContent = "نسخ";
-
-    copyButton.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(content);
-        showToast(t("copied"));
-      } catch {
-        showToast("تعذر نسخ الرد.");
-      }
-    });
-
-    actions.appendChild(copyButton);
-    message.appendChild(actions);
-  }
-
-  container.appendChild(message);
-  container.scrollTop = container.scrollHeight;
-
-  return message;
-}
 
 function renderMessages() {
   const container = $("#messages");
+
   if (!container) return;
 
   container.innerHTML = "";
 
   const chat = getCurrentChat();
 
-  if (!chat || !chat.messages.length) {
-    showWelcome();
-    return;
-  }
-
-  hideWelcome();
+  if (!chat) return;
 
   chat.messages.forEach(message => {
-    addMessage(message.role, message.content);
+    addMessageToScreen(message.role, message.content);
   });
 }
 
+function addMessageToScreen(role, content) {
+  const container = $("#messages");
+
+  if (!container) return;
+
+  const message = document.createElement("div");
+
+  message.className =
+    role === "user" ? "message user-message" : "message assistant-message";
+
+  const text = document.createElement("div");
+  text.className = "message-content";
+  text.textContent = content;
+
+  message.appendChild(text);
+
+  if (role === "assistant") {
+    const copyButton = document.createElement("button");
+
+    copyButton.type = "button";
+    copyButton.className = "copy-message";
+    copyButton.textContent = "نسخ الرد";
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(content);
+        showToast("تم نسخ الرد.");
+      } catch {
+        showToast("تعذر نسخ الرد.");
+      }
+    });
+
+    message.appendChild(copyButton);
+  }
+
+  container.appendChild(message);
+
+  container.scrollTop = container.scrollHeight;
+}
+
 // ==========================================
-// Send message to AI function
+// مؤشر انتظار الرد
+// ==========================================
+
+function showTyping() {
+  const container = $("#messages");
+
+  if (!container) return;
+
+  const typing = document.createElement("div");
+
+  typing.id = "bhTyping";
+  typing.className = "message assistant-message";
+  typing.textContent = "جارٍ التفكير والرد...";
+
+  container.appendChild(typing);
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTyping() {
+  $("#bhTyping")?.remove();
+}
+
+// ==========================================
+// الاتصال بالمساعد الذكي
 // ==========================================
 
 async function requestAI(prompt) {
-  if (!currentSession?.access_token) {
-    throw new Error("LOGIN_REQUIRED");
+  const { data, error } =
+    await supabaseClient.auth.getSession();
+
+  if (error) {
+    throw new Error("تعذر التحقق من حسابك.");
+  }
+
+  const session = data.session;
+
+  if (!session) {
+    openAuthModal();
+    throw new Error("يرجى تسجيل الدخول أولاً.");
   }
 
   const response = await fetch(AI_FUNCTION_URL, {
     method: "POST",
+
     headers: {
       "Content-Type": "application/json",
       "apikey": SUPABASE_PUBLISHABLE_KEY,
-      "Authorization": "Bearer " + currentSession.access_token
+      "Authorization": "Bearer " + session.access_token
     },
+
     body: JSON.stringify({
       prompt: prompt
     })
   });
 
-  const result = await response.json().catch(() => ({}));
+  let result;
 
-  if (!response.ok) {
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("استجابة غير مفهومة من الخادم.");
+  }
+
+  if (!response.ok || result.success === false) {
     throw new Error(
-      result.error || result.message || "HTTP " + response.status
+      result.error || result.message || "حدث خطأ أثناء الاتصال بالمساعد."
     );
   }
 
-  if (result.success === false) {
-    throw new Error(result.error || "تعذر الحصول على الرد.");
-  }
+  const reply =
+    result.reply ||
+    result.response ||
+    result.message;
 
-  const reply = result.reply || result.response || result.message;
-
-  if (typeof reply !== "string" || !reply.trim()) {
-    throw new Error("لم يصل رد صالح من المساعد.");
+  if (!reply) {
+    throw new Error("لم يصل رد من المساعد الذكي.");
   }
 
   return reply;
 }
 
-async function sendMessage() {
-  if (isSending) return;
+// ==========================================
+// إرسال الرسائل
+// ==========================================
 
+async function sendMessage() {
   const input = $("#promptInput");
-  if (!input) return;
+
+  if (!input || isSending) return;
 
   const prompt = input.value.trim();
 
-  if (!prompt && !selectedFile) {
-    showToast(t("empty"));
+  if (!prompt) return;
+
+  if (!currentSession) {
+    openAuthModal();
+    showToast("سجّل الدخول أولاً للمتابعة.");
     return;
   }
-
-  if (!currentUser || !currentSession) {
-    showToast(t("loginRequired"));
-    openAuthWindow();
-    return;
-  }
-
-  let finalPrompt = prompt;
-
-  if (selectedFile) {
-    finalPrompt +=
-      "\n\nالملف المرفق: " + selectedFile.name +
-      "\nملاحظة: تم إرفاق اسم الملف فقط؛ لم تتم معالجة محتوياته.";
-  }
-
-  if (!finalPrompt.trim()) return;
 
   isSending = true;
 
   const sendButton = $("#sendBtn");
-  if (sendButton) sendButton.disabled = true;
+
+  if (sendButton) {
+    sendButton.disabled = true;
+  }
+
+  const welcome = $("#welcomeScreen");
+
+  if (welcome) {
+    welcome.style.display = "none";
+  }
+
+  const messages = $("#messages");
+
+  if (messages) {
+    messages.style.display = "block";
+  }
 
   input.value = "";
-  input.style.height = "";
 
-  const attachment = selectedFile;
-  selectedFile = null;
+  saveMessage("user", prompt);
+  addMessageToScreen("user", prompt);
 
-  if ($("#fileName")) $("#fileName").textContent = "";
-
-  saveMessage("user", finalPrompt);
-  renderMessages();
-
-  const loadingMessage = addMessage(
-    "assistant",
-    t("thinking"),
-    { loading: true }
-  );
+  showTyping();
 
   try {
-    const reply = await requestAI(finalPrompt);
+    const reply = await requestAI(prompt);
 
-    if (loadingMessage) loadingMessage.remove();
+    hideTyping();
 
     saveMessage("assistant", reply);
-    renderMessages();
+    addMessageToScreen("assistant", reply);
 
   } catch (error) {
-    if (loadingMessage) loadingMessage.remove();
+    hideTyping();
 
-    console.error("AI request failed:", error);
+    const errorMessage =
+      "عذراً، لم أتمكن من إكمال طلبك. " + error.message;
 
-    let message = t("error");
+    addMessageToScreen("assistant", errorMessage);
 
-    if (error.message === "LOGIN_REQUIRED") {
-      message = t("loginRequired");
-      openAuthWindow();
-    } else {
-      message += " (" + error.message + ")";
-    }
-
-    addMessage("assistant", message);
+    showToast("تعذر الحصول على الرد.");
 
   } finally {
     isSending = false;
 
-    if (sendButton) sendButton.disabled = false;
+    if (sendButton) {
+      sendButton.disabled = false;
+    }
 
-    if (input) input.focus();
+    input.focus();
   }
 }
 
 // ==========================================
-// Composer and attachments
+// نموذج المحادثة
 // ==========================================
 
-function initializeComposer() {
-  const form = $("#chatForm");
-  const input = $("#promptInput");
-  const fileInput = $("#fileInput");
-  const attachButton = $("#attachBtn");
-  const sendButton = $("#sendBtn");
+const chatForm = $("#chatForm");
 
-  if (form) {
-    form.addEventListener("submit", event => {
+if (chatForm) {
+  chatForm.addEventListener("submit", event => {
+    event.preventDefault();
+    sendMessage();
+  });
+}
+
+const promptInput = $("#promptInput");
+
+if (promptInput) {
+  promptInput.addEventListener("keydown", event => {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      window.innerWidth > 600
+    ) {
       event.preventDefault();
       sendMessage();
-    });
-  }
-
-  if (input) {
-    input.addEventListener("input", () => {
-      input.style.height = "auto";
-      input.style.height = Math.min(input.scrollHeight, 180) + "px";
-    });
-
-    input.addEventListener("keydown", event => {
-      if (
-        event.key === "Enter" &&
-        !event.shiftKey &&
-        window.innerWidth > 600
-      ) {
-        event.preventDefault();
-        sendMessage();
-      }
-    });
-  }
-
-  if (sendButton && !form) {
-    sendButton.addEventListener("click", sendMessage);
-  }
-
-  if (attachButton && fileInput) {
-    attachButton.addEventListener("click", () => {
-      fileInput.click();
-    });
-  }
-
-  if (fileInput) {
-    fileInput.addEventListener("change", () => {
-      selectedFile = fileInput.files?.[0] || null;
-
-      const fileName = $("#fileName");
-
-      if (fileName) {
-        fileName.textContent = selectedFile
-          ? t("attached") + ": " + selectedFile.name
-          : "";
-      }
-    });
-  }
+    }
+  });
 }
 
 // ==========================================
-// Voice input
+// محادثة جديدة
 // ==========================================
 
-function initializeVoice() {
-  const voiceButton = $("#voiceBtn");
-  if (!voiceButton) return;
+const newChatButton = $("#newChatBtn");
 
+if (newChatButton) {
+  newChatButton.addEventListener("click", () => {
+    createNewChat();
+  });
+}
+
+// ==========================================
+// فتح الحساب والإعدادات
+// ==========================================
+
+const settingsButton = $("#settingsBtn");
+
+if (settingsButton) {
+  settingsButton.addEventListener("click", () => {
+    openAuthModal();
+  });
+}
+
+// ==========================================
+// القائمة الجانبية
+// ==========================================
+
+function toggleSidebar() {
+  const sidebar = $("#sidebar");
+  const overlay = $("#mobileOverlay");
+
+  if (!sidebar) return;
+
+  sidebar.classList.toggle("open");
+
+  if (overlay) {
+    overlay.classList.toggle("show");
+  }
+}
+
+["menuBtn", "sidebarToggle"].forEach(id => {
+  const button = $("#" + id);
+
+  if (button) {
+    button.addEventListener("click", toggleSidebar);
+  }
+});
+
+const mobileOverlay = $("#mobileOverlay");
+
+if (mobileOverlay) {
+  mobileOverlay.addEventListener("click", toggleSidebar);
+}
+
+// ==========================================
+// أدوات المنصة
+// ==========================================
+
+$$("[data-tool]").forEach(button => {
+  button.addEventListener("click", () => {
+    const tool = button.dataset.tool;
+
+    const prompts = {
+      image: "أريد إنشاء صورة بالذكاء الاصطناعي: ",
+      video: "أريد إنشاء فيديو بالذكاء الاصطناعي: ",
+      design: "أريد تصميم إعلان احترافي: ",
+      edit: "أريد تعديل هذه الصورة: "
+    };
+
+    if (tool === "image") {
+      showToast("أداة الصور قيد الربط.");
+    } else if (tool === "video") {
+      showToast("أداة الفيديو قيد التطوير.");
+    } else if (tool === "design") {
+      showToast("أداة التصميم قيد التطوير.");
+    } else if (tool === "edit") {
+      showToast("أداة تحرير الصور قيد التطوير.");
+    }
+
+    if (prompts[tool] && $("#promptInput")) {
+      $("#promptInput").value = prompts[tool];
+      $("#promptInput").focus();
+    }
+  });
+});
+
+// ==========================================
+// اقتراحات الصفحة الرئيسية
+// ==========================================
+
+$$("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => {
+    const prompt = button.dataset.prompt;
+
+    if ($("#promptInput")) {
+      $("#promptInput").value = prompt;
+      $("#promptInput").focus();
+    }
+  });
+});
+
+// ==========================================
+// إرفاق الملفات
+// ==========================================
+
+const attachButton = $("#attachBtn");
+const fileInput = $("#fileInput");
+
+if (attachButton && fileInput) {
+  attachButton.addEventListener("click", () => {
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+
+    if (!file) return;
+
+    const fileName = $("#fileName");
+
+    if (fileName) {
+      fileName.textContent = file.name;
+    }
+
+    showToast(
+      "تم اختيار الملف. رفع محتوى الملفات غير مفعّل بعد."
+    );
+  });
+}
+
+// ==========================================
+// الإملاء الصوتي
+// ==========================================
+
+const voiceButton = $("#voiceBtn");
+
+if (voiceButton) {
   voiceButton.addEventListener("click", () => {
     const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      showToast(t("voiceUnsupported"));
+      showToast("الإملاء الصوتي غير مدعوم في هذا المتصفح.");
       return;
     }
 
     const recognition = new SpeechRecognition();
 
-    recognition.lang = language === "ar" ? "ar" : "en-US";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+    recognition.lang =
+      currentLanguage === "ar" ? "ar" : "en-US";
 
-    showToast(t("voiceListening"));
+    recognition.interimResults = false;
 
     recognition.onresult = event => {
-      const text = event.results[0][0].transcript;
+      const transcript =
+        event.results[0][0].transcript;
+
       const input = $("#promptInput");
 
       if (input) {
-        input.value = (input.value + " " + text).trim();
-        input.dispatchEvent(new Event("input"));
+        input.value +=
+          (input.value ? " " : "") + transcript;
+
         input.focus();
       }
     };
@@ -867,133 +973,48 @@ function initializeVoice() {
     };
 
     recognition.start();
+
+    showToast("تحدث الآن...");
   });
 }
 
 // ==========================================
-// Sidebar and tools
-// ==========================================
-
-function closeMobileSidebar() {
-  const sidebar = $("#sidebar");
-  const overlay = $("#mobileOverlay");
-
-  if (sidebar) sidebar.classList.remove("open");
-  if (overlay) overlay.classList.remove("show");
-}
-
-function initializeSidebar() {
-  const newChatButton = $("#newChatBtn");
-
-  if (newChatButton) {
-    newChatButton.addEventListener("click", () => {
-      createNewChat();
-      closeMobileSidebar();
-    });
-  }
-
-  const overlay = $("#mobileOverlay");
-
-  if (overlay) {
-    overlay.addEventListener("click", closeMobileSidebar);
-  }
-
-  const menuButton = $("#menuBtn") || $("#sidebarToggle");
-
-  if (menuButton) {
-    menuButton.addEventListener("click", () => {
-      const sidebar = $("#sidebar");
-      const mobileOverlay = $("#mobileOverlay");
-
-      if (sidebar) sidebar.classList.toggle("open");
-      if (mobileOverlay) mobileOverlay.classList.toggle("show");
-    });
-  }
-
-  const settingsButton = $("#settingsBtn");
-
-  if (settingsButton) {
-    settingsButton.addEventListener("click", openAuthWindow);
-  }
-
-  $$("[data-tool]").forEach(button => {
-    button.addEventListener("click", () => {
-      const tool = button.dataset.tool;
-
-      if (tool === "image") {
-        window.location.href = "image-generator.html";
-        return;
-      }
-
-      const toolMessages = {
-        video: "أداة إنشاء الفيديو قيد التطوير.",
-        design: "أداة التصميم قيد التطوير.",
-        edit: "أداة تحرير الصور قيد التطوير."
-      };
-
-      showToast(
-        toolMessages[tool] || "هذه الأداة قيد التطوير حالياً."
-      );
-
-      closeMobileSidebar();
-    });
-  });
-}
-
-// ==========================================
-// Welcome suggestions
-// ==========================================
-
-function initializeWelcomeSuggestions() {
-  $$(".suggestion-card, .welcome-card, [data-prompt]").forEach(card => {
-    card.addEventListener("click", () => {
-      const promptText =
-        card.dataset.prompt ||
-        card.getAttribute("data-message") ||
-        card.textContent.trim();
-
-      const input = $("#promptInput");
-
-      if (input) {
-        input.value = promptText;
-        input.focus();
-        input.dispatchEvent(new Event("input"));
-      }
-    });
-  });
-}
-
-// ==========================================
-// Start application
+// بدء تشغيل المنصة
 // ==========================================
 
 async function initializeBilalHome() {
-  createAuthWindow();
+  createAuthModal();
 
-  initializeLanguage();
-  initializeSidebar();
-  initializeComposer();
-  initializeVoice();
-  initializeWelcomeSuggestions();
-
-  await checkSession();
-
-  const chats = loadChats();
-
-  if (chats.length) {
-    currentChatId = chats[0].id;
-    renderMessages();
-  } else {
-    showWelcome();
+  if (!initializeSupabase()) {
+    return;
   }
 
-  renderChatList();
+  await checkUserSession();
 
-  console.log("Bilal Home 3 initialized.");
+  loadChats();
+
+  const welcome = $("#welcomeScreen");
+
+  if (chats.length > 0) {
+    currentChatId = chats[0].id;
+    renderMessages();
+
+    if (welcome) {
+      welcome.style.display =
+        chats[0].messages.length > 0 ? "none" : "";
+    }
+  } else {
+    createNewChat();
+  }
+
+  console.log("Bilal Home 3 is ready.");
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeBilalHome);
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeBilalHome
+  );
 } else {
   initializeBilalHome();
 }
