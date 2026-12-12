@@ -97,10 +97,13 @@ if (brandInput) {
   brandInput.addEventListener("input", updatePreview);
 }
 
-// اختيار ألوان الشعار - تم إصلاح الخطأ هنا
+// اختيار ألوان الشعار - إصلاح إغلاق الدالة
 $$(".swatch").forEach(button => {
   button.addEventListener("click", () => {
-    $$(".swatch").forEach(item => item.classList.remove("active"));
+    $$(".swatch").forEach(item => {
+      item.classList.remove("active");
+    });
+
     button.classList.add("active");
     chosenColor = button.dataset.color;
     updatePreview();
@@ -169,15 +172,14 @@ if (yearElement) {
 updatePreview();
 
 // ======================================
-// Supabase - حسابات Bilal Home 3
+// Supabase - تسجيل الدخول وإنشاء الحساب
 // ======================================
 
 const SUPABASE_URL =
   "https://vjuyabxqcboqfrwduywd.supabase.co";
 
-// ضع مفتاح Publishable الموجود عندك بين علامتي الاقتباس
 const SUPABASE_PUBLISHABLE_KEY =
-  "ضع_مفتاح_Publishable_الخاص_بك_هنا";
+  "sb_publishable_8oySvCYx0X5V8wd3u9VU3g_RXGKNJdT";
 
 function initializeBilalAuth() {
   if (!window.supabase || !window.supabase.createClient) {
@@ -235,18 +237,17 @@ function initializeBilalAuth() {
     document.body.prepend(authSection);
   }
 
-  const emailInput = document.getElementById("bh-email");
-  const passwordInput = document.getElementById("bh-password");
-  const signupButton = document.getElementById("bh-signup");
-  const loginButton = document.getElementById("bh-login");
-  const logoutButton = document.getElementById("bh-logout");
-  const messageElement = document.getElementById("bh-auth-message");
+  const emailInput = $("#bh-email");
+  const passwordInput = $("#bh-password");
+  const signupButton = $("#bh-signup");
+  const loginButton = $("#bh-login");
+  const logoutButton = $("#bh-logout");
+  const messageElement = $("#bh-auth-message");
 
   function showAuthMessage(message) {
     messageElement.textContent = message;
   }
 
-  // إنشاء حساب
   signupButton.addEventListener("click", async () => {
     const email = emailInput.value.trim();
     const password = passwordInput.value;
@@ -284,7 +285,6 @@ function initializeBilalAuth() {
     }
   });
 
-  // تسجيل الدخول
   loginButton.addEventListener("click", async () => {
     const email = emailInput.value.trim();
     const password = passwordInput.value;
@@ -312,7 +312,6 @@ function initializeBilalAuth() {
     }
   });
 
-  // تسجيل الخروج
   logoutButton.addEventListener("click", async () => {
     logoutButton.disabled = true;
 
@@ -327,10 +326,8 @@ function initializeBilalAuth() {
     }
   });
 
-  // متابعة حالة الحساب
   authClient.auth.onAuthStateChange((event, session) => {
     const loggedIn = Boolean(session);
-
     signupButton.hidden = loggedIn;
     loginButton.hidden = loggedIn;
     logoutButton.hidden = !loggedIn;
@@ -342,7 +339,6 @@ function initializeBilalAuth() {
     }
   });
 
-  // فحص الجلسة الحالية
   authClient.auth.getSession().then(({ data, error }) => {
     if (error) {
       showAuthMessage("تعذر التحقق من جلسة الدخول.");
@@ -362,4 +358,4 @@ if (document.readyState === "loading") {
   initializeBilalAuth();
 }
 
-// نهاية Bilal Home 3
+// نهاية كود Bilal Home 3
