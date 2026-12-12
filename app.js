@@ -66,9 +66,7 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
 
-  setTimeout(() => {
-    toast.classList.remove("show");
-  }, 2400);
+  setTimeout(() => toast.classList.remove("show"), 2400);
 }
 
 function setLanguage(next) {
@@ -79,21 +77,18 @@ function setLanguage(next) {
   document.body.dir = next === "ar" ? "rtl" : "ltr";
 
   const toggle = $("#langToggle");
-
   if (toggle) {
     toggle.textContent = next === "ar" ? "English" : "العربية";
   }
 
   $$("[data-i18n]").forEach(element => {
     const key = element.dataset.i18n;
-
     if (translations[next][key]) {
       element.innerHTML = translations[next][key];
     }
   });
 
   const brand = $("#brandName");
-
   if (brand) {
     brand.placeholder = next === "ar"
       ? "مثال: شاهين للتصميم"
@@ -104,7 +99,6 @@ function setLanguage(next) {
 }
 
 const langToggle = $("#langToggle");
-
 if (langToggle) {
   langToggle.addEventListener("click", () => {
     setLanguage(lang === "ar" ? "en" : "ar");
@@ -127,7 +121,6 @@ function updatePreview() {
 }
 
 const brandInput = $("#brandName");
-
 if (brandInput) {
   brandInput.addEventListener("input", updatePreview);
 }
@@ -135,10 +128,7 @@ if (brandInput) {
 // اختيار ألوان الشعار
 $$(".swatch").forEach(button => {
   button.addEventListener("click", () => {
-    $$(".swatch").forEach(item => {
-      item.classList.remove("active");
-    });
-
+    $$(".swatch").forEach(item => item.classList.remove("active"));
     button.classList.add("active");
     chosenColor = button.dataset.color;
     updatePreview();
@@ -172,10 +162,7 @@ if (downloadButton) {
           letter-spacing="7" fill="${chosenColor}">BILAL HOME 3</text>
       </svg>`;
 
-    const blob = new Blob([svg], {
-      type: "image/svg+xml"
-    });
-
+    const blob = new Blob([svg], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
@@ -209,7 +196,6 @@ $$("[data-tool]").forEach(button => {
 
 // السنة الحالية
 const yearElement = $("#year");
-
 if (yearElement) {
   yearElement.textContent = new Date().getFullYear();
 }
@@ -223,10 +209,8 @@ updatePreview();
 const SUPABASE_URL =
   "https://vjuyabxqcboqfrwduywd.supabase.co";
 
-// ضع مفتاح Publishable الحالي لديك بين علامتي الاقتباس.
-// لا تضع مفتاحاً سرياً هنا ولا ترسله في المحادثة.
 const SUPABASE_PUBLISHABLE_KEY =
-  "ضع_مفتاحك_Publishable_الحالي_هنا";
+  "sb_publishable_8oySvCYx0X5V8wd3u9VU3g_RXGKNJdT";
 
 function initializeBilalAuth() {
   if (!window.supabase || !window.supabase.createClient) {
@@ -242,7 +226,6 @@ function initializeBilalAuth() {
   );
 
   const authSection = document.createElement("section");
-
   authSection.id = "bh-auth";
 
   authSection.style.cssText = `
@@ -281,7 +264,6 @@ function initializeBilalAuth() {
   `;
 
   const mainElement = $("main");
-
   if (mainElement) {
     mainElement.prepend(authSection);
   } else {
@@ -299,7 +281,7 @@ function initializeBilalAuth() {
     messageElement.textContent = message;
   }
 
-  // تحديث واجهة الحساب من مكان واحد
+  // تحديث واجهة الحساب
   function updateAuthUI(session) {
     const loggedIn = Boolean(session?.user);
 
@@ -308,13 +290,9 @@ function initializeBilalAuth() {
     logoutButton.hidden = !loggedIn;
 
     if (loggedIn) {
-      showAuthMessage(
-        "مرحباً بعودتك: " + session.user.email
-      );
+      showAuthMessage("مرحباً بعودتك: " + session.user.email);
     } else {
-      showAuthMessage(
-        "أهلاً بك! يمكنك إنشاء حساب أو تسجيل الدخول."
-      );
+      showAuthMessage("أهلاً بك! يمكنك إنشاء حساب أو تسجيل الدخول.");
     }
   }
 
@@ -351,10 +329,8 @@ function initializeBilalAuth() {
           "تم إرسال طلب إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد الحساب."
         );
       }
-
     } catch (error) {
       showAuthMessage("تعذر إنشاء الحساب: " + error.message);
-
     } finally {
       signupButton.disabled = false;
     }
@@ -383,10 +359,8 @@ function initializeBilalAuth() {
       if (error) throw error;
 
       updateAuthUI(data.session);
-
     } catch (error) {
       showAuthMessage("تعذر تسجيل الدخول: " + error.message);
-
     } finally {
       loginButton.disabled = false;
     }
@@ -399,20 +373,17 @@ function initializeBilalAuth() {
 
     try {
       const { error } = await authClient.auth.signOut();
-
       if (error) throw error;
 
       updateAuthUI(null);
-
     } catch (error) {
       showAuthMessage("تعذر تسجيل الخروج: " + error.message);
-
     } finally {
       logoutButton.disabled = false;
     }
   });
 
-  // متابعة جميع تغييرات حالة الحساب
+  // متابعة تغييرات حالة الحساب
   authClient.auth.onAuthStateChange((event, session) => {
     updateAuthUI(session);
   });
@@ -430,10 +401,7 @@ function initializeBilalAuth() {
 
 // تشغيل نظام الحسابات
 if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    initializeBilalAuth
-  );
+  document.addEventListener("DOMContentLoaded", initializeBilalAuth);
 } else {
   initializeBilalAuth();
 }
