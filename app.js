@@ -115,7 +115,7 @@ $$(".swatch").forEach(button => {
 
     updatePreview();
   });
-});
+}
 
 // تنزيل معاينة الشعار
 const downloadButton = $("#downloadLogo");
@@ -192,23 +192,13 @@ updatePreview();
 const SUPABASE_URL =
   "https://vjuyabxqcboqfrwduywd.supabase.co";
 
-// استبدل النص التالي بمفتاح Publishable من Supabase
+// مفتاح النشر الخاص بمشروع Bilal Home 3
 const SUPABASE_PUBLISHABLE_KEY =
-  sb_publishable_8oySvCYx0X5V8wd3u9VU3g_RXGKNJdT
+  "sb_publishable_8oySvCYx0X5V8wd3u9VU3g_RXGKNJdT";
 
 function initializeBilalAuth() {
-  // التأكد من تحميل مكتبة Supabase
   if (!window.supabase || !window.supabase.createClient) {
     console.error("Supabase library was not loaded.");
-    return;
-  }
-
-  // التأكد من وضع المفتاح الصحيح
-  if (
-    !SUPABASE_PUBLISHABLE_KEY ||
-    SUPABASE_PUBLISHABLE_KEY === "ضع_مفتاح_النشر_هنا"
-  ) {
-    console.error("Please add your Supabase Publishable key.");
     return;
   }
 
@@ -217,7 +207,6 @@ function initializeBilalAuth() {
     SUPABASE_PUBLISHABLE_KEY
   );
 
-  // منع إنشاء الواجهة مرتين
   if (document.getElementById("bh-auth")) return;
 
   const authSection = document.createElement("section");
@@ -410,6 +399,4 @@ if (document.readyState === "loading") {
   initializeBilalAuth();
 }
 
-// ======================================
 // نهاية كود Bilal Home 3
-// ======================================
