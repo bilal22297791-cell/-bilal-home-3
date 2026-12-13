@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -7,13 +6,15 @@
 <title>مولد الصور | Bilal Home 3</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:24px}
-.container{max-width:650px;margin:40px auto;background:#19263a;padding:25px;border-radius:18px}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:650px;margin:30px auto;background:#19263a;padding:25px;border-radius:18px}
 h1{color:#d8b36a;text-align:center}
 p{color:#c5cede;text-align:center;line-height:1.8}
-label{display:block;margin:22px 0 10px}
+label{display:block;margin:20px 0 10px}
 textarea,select{width:100%;padding:14px;border:1px solid #40516b;border-radius:10px;background:#101827;color:white;font-size:16px}
-button{width:100%;padding:15px;margin-top:20px;background:#d8b36a;border:0;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
+button{width:100%;padding:15px;margin-top:16px;background:#d8b36a;border:0;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#result img{width:100%;border-radius:12px;margin-top:20px}
 .note{font-size:13px;color:#d8b36a}
 a{color:#d8b36a;text-decoration:none}
 </style>
@@ -21,10 +22,10 @@ a{color:#d8b36a;text-decoration:none}
 <body>
 <div class="container">
 <h1>✦ مولّد الصور بالذكاء الاصطناعي</h1>
-<p>حوّل أفكارك إلى أوصاف إبداعية لتصميم صورك.</p>
+<p>حوّل أفكارك إلى صور إبداعية بالذكاء الاصطناعي.</p>
 
-<label for="prompt">اكتب وصف الصورة التي تريدها</label>
-<textarea id="prompt" rows="5" placeholder="مثال: نسر ذهبي فاخر على خلفية سوداء، تصميم احترافي..."></textarea>
+<label for="prompt">اكتب وصف الصورة</label>
+<textarea id="prompt" rows="5" placeholder="مثال: منزل فاخر مع مسبح وحديقة..."></textarea>
 
 <label for="style">اختر نمط التصميم</label>
 <select id="style">
@@ -35,42 +36,80 @@ a{color:#d8b36a;text-decoration:none}
 <option>شعار فاخر</option>
 </select>
 
-<button onclick="preparePrompt()">تجهيز وصف الصورة</button>
+<button id="generate" onclick="generateImage()">إنشاء الصورة</button>
+
 <div id="result"></div>
-<p class="note">هذه نسخة أولية لتجهيز الأوصاف، وليست مولّداً فعلياً للصور بعد.</p>
+
+<p class="note">قد يستغرق إنشاء الصورة بعض الوقت حسب الخدمة.</p>
 <p><a href="index.html">← العودة إلى الصفحة الرئيسية</a></p>
 </div>
 
 <script>
-function preparePrompt(){
-const prompt=document.getElementById('prompt').value.trim();
-const style=document.getElementById('style').value;
-const result=document.getElementById('result');
-if(!prompt){
-result.innerHTML='<p>يرجى كتابة وصف الصورة أولاً.</p>';
-return;
-}
-const finalPrompt=prompt+'، بأسلوب '+style+'، جودة عالية وتفاصيل دقيقة.';
-result.innerHTML='';
-const heading=document.createElement('p');
-heading.textContent='وصفك الجاهز:';
-const output=document.createElement('textarea');
-output.rows=5;
-output.readOnly=true;
-output.value=finalPrompt;
-const copy=document.createElement('button');
-copy.textContent='نسخ الوصف';
-copy.onclick=async()=>{
-try{
-await navigator.clipboard.writeText(finalPrompt);
-copy.textContent='تم النسخ ✓';
-}catch(e){
-output.select();
-document.execCommand('copy');
-copy.textContent='تم النسخ ✓';
-}
-};
-result.append(heading,output,copy);
+const IMAGE_API =
+"https://vjuyabxqcboqfrwduywd.supabase.co/functions/v1/image-generator";
+
+async function generateImage(){
+  const prompt = document.getElementById("prompt").value.trim();
+  const style = document.getElementById("style").value;
+  const button = document.getElementById("generate");
+  const result = document.getElementById("result");
+
+  if(!prompt){
+    result.innerHTML = "<p>يرجى كتابة وصف الصورة أولاً.</p>";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "جارٍ إنشاء الصورة...";
+  result.innerHTML = "<p>نحن نعمل على إنشاء صورتك، يرجى الانتظار...</p>";
+
+  try{
+    const response = await fetch(IMAGE_API,{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        prompt:prompt + "، بأسلوب " + style + "، جودة عالية وتفاصيل دقيقة."
+      })
+    });
+
+    const data = await response.json();
+
+    if(!response.ok || !data.success || !data.image){
+      throw new Error(data.error || "تعذر إنشاء الصورة.");
+    }
+
+    result.innerHTML = "";
+
+    const image = document.createElement("img");
+    image.src = data.image;
+    image.alt = "الصورة التي تم إنشاؤها";
+
+    const download = document.createElement("a");
+    download.href = data.image;
+    download.download = "bilal-home-image.png";
+    download.textContent = "تنزيل الصورة";
+    download.style.display = "block";
+    download.style.textAlign = "center";
+    download.style.marginTop = "18px";
+    download.style.padding = "14px";
+    download.style.background = "#d8b36a";
+    download.style.color = "#101827";
+    download.style.borderRadius = "10px";
+    download.style.fontWeight = "bold";
+
+    result.append(image,download);
+
+  }catch(error){
+    result.innerHTML = "";
+    const message = document.createElement("p");
+    message.textContent = error.message || "حدث خطأ أثناء إنشاء الصورة.";
+    result.appendChild(message);
+  }finally{
+    button.disabled = false;
+    button.textContent = "إنشاء الصورة";
+  }
 }
 </script>
 </body>
