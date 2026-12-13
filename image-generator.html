@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -37,7 +38,6 @@ a{color:#d8b36a;text-decoration:none}
 </select>
 
 <button id="generate" onclick="generateImage()">إنشاء الصورة</button>
-
 <div id="result"></div>
 
 <p class="note">قد يستغرق إنشاء الصورة بعض الوقت حسب الخدمة.</p>
@@ -47,6 +47,9 @@ a{color:#d8b36a;text-decoration:none}
 <script>
 const IMAGE_API =
 "https://vjuyabxqcboqfrwduywd.supabase.co/functions/v1/image-generator";
+
+const SUPABASE_KEY =
+"sb_publishable_J7ZgPoswcmDsTk1YcwZpLg_d_RPBS_k";
 
 async function generateImage(){
   const prompt = document.getElementById("prompt").value.trim();
@@ -67,7 +70,8 @@ async function generateImage(){
     const response = await fetch(IMAGE_API,{
       method:"POST",
       headers:{
-        "Content-Type":"application/json"
+        "Content-Type":"application/json",
+        "apikey":SUPABASE_KEY
       },
       body:JSON.stringify({
         prompt:prompt + "، بأسلوب " + style + "، جودة عالية وتفاصيل دقيقة."
