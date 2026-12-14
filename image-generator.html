@@ -1,119 +1,126 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مولد الصور | Bilal Home 3</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:20px}
-.container{max-width:650px;margin:30px auto;background:#19263a;padding:25px;border-radius:18px}
-h1{color:#d8b36a;text-align:center}
-p{color:#c5cede;text-align:center;line-height:1.8}
-label{display:block;margin:20px 0 10px}
-textarea,select{width:100%;padding:14px;border:1px solid #40516b;border-radius:10px;background:#101827;color:white;font-size:16px}
-button{width:100%;padding:15px;margin-top:16px;background:#d8b36a;border:0;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}
-#result img{width:100%;border-radius:12px;margin-top:20px}
-.note{font-size:13px;color:#d8b36a}
-a{color:#d8b36a;text-decoration:none}
-</style>
-</head>
-<body>
-<div class="container">
-<h1>✦ مولّد الصور بالذكاء الاصطناعي</h1>
-<p>حوّل أفكارك إلى صور إبداعية بالذكاء الاصطناعي.</p>
 
-<label for="prompt">اكتب وصف الصورة</label>
-<textarea id="prompt" rows="5" placeholder="مثال: منزل فاخر مع مسبح وحديقة..."></textarea>
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
 
-<label for="style">اختر نمط التصميم</label>
-<select id="style">
-<option>واقعي واحترافي</option>
-<option>ثلاثي الأبعاد</option>
-<option>كرتوني</option>
-<option>سينمائي</option>
-<option>شعار فاخر</option>
-</select>
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+    },
+  });
+}
 
-<button id="generate" onclick="generateImage()">إنشاء الصورة</button>
-<div id="result"></div>
+function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 8192;
+  let binary = "";
 
-<p class="note">قد يستغرق إنشاء الصورة بعض الوقت حسب الخدمة.</p>
-<p><a href="index.html">← العودة إلى الصفحة الرئيسية</a></p>
-</div>
-
-<script>
-const IMAGE_API =
-"https://vjuyabxqcboqfrwduywd.supabase.co/functions/v1/image-generator-pro";
-
-const SUPABASE_KEY =
-"sb_publishable_J7ZgPoswcmDsTk1YcwZpLg_d_RPBS_k";
-
-async function generateImage(){
-  const prompt = document.getElementById("prompt").value.trim();
-  const style = document.getElementById("style").value;
-  const button = document.getElementById("generate");
-  const result = document.getElementById("result");
-
-  if(!prompt){
-    result.innerHTML = "<p>يرجى كتابة وصف الصورة أولاً.</p>";
-    return;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(
+      i,
+      Math.min(i + chunkSize, bytes.length),
+    );
+    binary += String.fromCharCode(...chunk);
   }
 
-  button.disabled = true;
-  button.textContent = "جارٍ إنشاء الصورة...";
-  result.innerHTML = "<p>نحن نعمل على إنشاء صورتك، يرجى الانتظار...</p>";
+  return btoa(binary);
+}
 
-  try{
-    const response = await fetch(IMAGE_API,{
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        "apikey":SUPABASE_KEY
-      },
-      body:JSON.stringify({
-        prompt:prompt + "، بأسلوب " + style + "، جودة عالية وتفاصيل دقيقة."
-      })
-    });
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
 
-    const data = await response.json();
+  if (req.method !== "POST") {
+    return jsonResponse(
+      { success: false, error: "استخدم POST فقط" },
+      405,
+    );
+  }
 
-    if(!response.ok || !data.success || !data.image){
-      throw new Error(data.error || "تعذر إنشاء الصورة.");
+  try {
+    const token = Deno.env.get("CLOUDFLARE_API_TOKEN");
+    const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+
+    if (!token || !accountId) {
+      return jsonResponse({
+        success: false,
+        error: "إعدادات Cloudflare غير مكتملة",
+      }, 500);
     }
 
-    result.innerHTML = "";
+    const body = await req.json();
+    const prompt = String(body.prompt || "").trim();
 
-    const image = document.createElement("img");
-    image.src = data.image;
-    image.alt = "الصورة التي تم إنشاؤها";
+    if (!prompt) {
+      return jsonResponse({
+        success: false,
+        error: "اكتب وصف الصورة أولاً",
+      }, 400);
+    }
 
-    const download = document.createElement("a");
-    download.href = data.image;
-    download.download = "bilal-home-image.png";
-    download.textContent = "تنزيل الصورة";
-    download.style.display = "block";
-    download.style.textAlign = "center";
-    download.style.marginTop = "18px";
-    download.style.padding = "14px";
-    download.style.background = "#d8b36a";
-    download.style.color = "#101827";
-    download.style.borderRadius = "10px";
-    download.style.fontWeight = "bold";
+    const finalPrompt = prompt.slice(0, 2048);
 
-    result.append(image,download);
+    const apiUrl =
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
 
-  }catch(error){
-    result.innerHTML = "";
-    const message = document.createElement("p");
-    message.textContent = error.message || "حدث خطأ أثناء إنشاء الصورة.";
-    result.appendChild(message);
-  }finally{
-    button.disabled = false;
-    button.textContent = "إنشاء الصورة";
+    const aiResponse = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        prompt: finalPrompt,
+        num_steps: 4,
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      const errorText = await aiResponse.text();
+      console.error("Cloudflare error:", errorText);
+
+      return jsonResponse({
+        success: false,
+        error: "فشل إنشاء الصورة",
+        details: errorText.slice(0, 1000),
+      }, 502);
+    }
+
+    const imageBytes = new Uint8Array(
+      await aiResponse.arrayBuffer(),
+    );
+
+    if (imageBytes.length === 0) {
+      return jsonResponse({
+        success: false,
+        error: "لم يتم استلام صورة من الخدمة",
+      }, 502);
+    }
+
+    const base64 = bytesToBase64(imageBytes);
+    const image = `data:image/png;base64,${base64}`;
+
+    return jsonResponse({
+      success: true,
+      image: image,
+      imageUrl: image,
+    });
+
+  } catch (error) {
+    console.error("Image generator error:", error);
+
+    return jsonResponse({
+      success: false,
+      error: "حدث خطأ أثناء إنشاء الصورة",
+      details: error instanceof Error
+        ? error.message
+        : String(error),
+    }, 500);
   }
-}
-</script>
-</body>
-</html>
+});
